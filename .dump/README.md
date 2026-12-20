@@ -1,20 +1,7 @@
-# Users
+# Учебные данные
 
-#### Default admin
-- login: `admin@mail.ru`
-- password: `password`
+Импортируйте только товары. Исходный файл пользователей устарел и содержит несовместимые хеши MD5.
 
-#### Customer 1
-- login: `user1@mail.ru`
-- password: `password1`
+Выполните `docker compose exec backend node dist/seed.js` после запуска проекта. Скрипт создаёт администратора `admin@mail.ru` и покупателя `user1@mail.ru`. Для новых аккаунтов и старых учебных записей с MD5 скрипт генерирует случайные пароли и показывает их один раз в терминале. Сохраните их для входа. Повторный запуск сохраняет действующие пароли bcrypt.
 
-# How to restore database
-1. Через MongoDB Compass подключаемся к базе по адресу:
-```
-mongodb://root:example@localhost:27018/weblarek?authSource=admin
-```
-2. Выбираем коллекцию `users`, в ней `ADD DATA` и `Import JSON or CSV file`. Выбираем файл `.dump/weblarek.users.json`
-3. Выбираем коллекцию `products`, в ней `ADD DATA` и `Import JSON or CSV file`. Выбираем файл `.dump/weblarek.products.json`
-Файлы изображений для продуктов уже находятся в директории backend/src/public/images/
-
-
+[Инструкция по запуску](../README.md)

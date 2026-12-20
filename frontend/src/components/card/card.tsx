@@ -71,7 +71,7 @@ export default function Card({
                     {price && full && (
                         <Button
                             onClick={() => {
-                                isBasket
+                                return isBasket
                                     ? navigate(
                                           { pathname: AppRoute.Basket },
                                           {

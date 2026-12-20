@@ -5,7 +5,8 @@ services:
     env_file:
       - frontend/.env
     volumes:
-      - frontend:/app/frontend/dist
+      - frontend:/var/app
+    command: ["sh", "-c", "cp -R dist/. /var/app/"]
 
   mongo:
     image: mongo:8
@@ -15,8 +16,6 @@ services:
       MONGO_INITDB_ROOT_PASSWORD: example
     volumes:
       - db:/data/db
-    ports:
-      - "127.0.0.1:27018:27017"
     healthcheck:
       test: ["CMD", "mongosh", "--quiet", "--host", "127.0.0.1", "--eval", "quit(db.adminCommand('ping').ok === 1 ? 0 : 1)"]
       interval: 2s
@@ -32,26 +31,31 @@ services:
     env_file:
       - backend/.env
     volumes:
-      - ./backend/src:/app/src
       - public:/app/src/public
-    ports:
-      - "127.0.0.1:3000:3000"
+    environment:
+      TRUST_PROXY: "1"
     networks:
       - internal
     depends_on:
       - mongo
 
   server:
+    logging:
+      driver: local
+      options:
+        max-size: "10m"
+        max-file: "3"
     build:
       context: nginx
     ports:
       - "127.0.0.1:${BAD_SERVER_HTTP_PORT:-80}:80"
     volumes:
       - frontend:/var/app
-      - public:/var/public
     depends_on:
-      - frontend
-      - backend
+      frontend:
+        condition: service_completed_successfully
+      backend:
+        condition: service_started
     networks:
       - internal
 

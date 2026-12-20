@@ -54,22 +54,32 @@ class Api {
     }
 
     protected async request<T>(endpoint: string, options: RequestInit) {
-        try {
-            const res = await fetch(`${this.baseUrl}${endpoint}`, {
-                ...this.options,
-                ...options,
-            })
-            return await this.handleResponse<T>(res)
-        } catch (error) {
-            return Promise.reject(error)
+        const headers = new Headers(options.headers)
+        if (options.method !== 'GET') {
+            const { token } = await this.request<{ token: string }>(
+                '/auth/csrf',
+                { method: 'GET' }
+            )
+            headers.set('X-CSRF-Token', token)
         }
-    }
-
-    private refreshToken = () => {
-        return this.request<UserResponseToken>('/auth/token', {
-            method: 'GET',
+        const res = await fetch(`${this.baseUrl}${endpoint}`, {
+            ...this.options,
+            ...options,
+            headers,
             credentials: 'include',
         })
+        return this.handleResponse<T>(res)
+    }
+
+    private refreshing?: Promise<UserResponseToken>
+
+    private refreshToken = () => {
+        this.refreshing ??= this.request<UserResponseToken>('/auth/token', {
+            method: 'POST',
+        }).finally(() => {
+            this.refreshing = undefined
+        })
+        return this.refreshing
     }
 
     protected requestWithRefresh = async <T>(
@@ -79,6 +89,8 @@ class Api {
         try {
             return await this.request<T>(endpoint, options)
         } catch (error) {
+            if ((error as { statusCode?: number })?.statusCode !== 401)
+                throw error
             const refreshData = await this.refreshToken()
             if (!refreshData.success) {
                 return Promise.reject(refreshData)
@@ -293,13 +305,12 @@ export class WebLarekAPI extends Api implements IWebLarekAPI {
 
     logoutUser = () => {
         return this.request<ServerResponse<unknown>>('/auth/logout', {
-            method: 'GET',
+            method: 'POST',
             credentials: 'include',
         })
     }
 
     createProduct = (data: Omit<IProduct, '_id'>) => {
-        console.log(data)
         return this.requestWithRefresh<IProduct>('/product', {
             method: 'POST',
             body: JSON.stringify(data),

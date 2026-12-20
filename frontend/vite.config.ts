@@ -19,6 +19,7 @@ export default defineConfig({
   css: {
     preprocessorOptions: {
       scss: {
+        loadPaths: [resolve(".")],
         additionalData: `
           @use "./src/scss/variables" as *;
           @use "./src/scss/mixins";

@@ -1,26 +1,24 @@
-import { NextFunction, Request, Response } from 'express'
-import { constants } from 'http2'
+import { randomUUID } from 'crypto'
+import { join } from 'path'
+import sharp from 'sharp'
+import { RequestHandler } from 'express'
 import BadRequestError from '../errors/bad-request-error'
 
-export const uploadFile = async (
-    req: Request,
-    res: Response,
-    next: NextFunction
-) => {
-    if (!req.file) {
-        return next(new BadRequestError('Файл не загружен'))
-    }
+export const uploadFile: RequestHandler = async (req, res, next) => {
+    const invalid = new BadRequestError('Некорректное изображение')
+    if (!req.file) return next(invalid)
+    const { buffer, originalname, mimetype } = req.file
+    const fileName = `/images/${randomUUID()}.webp`
     try {
-        const fileName = process.env.UPLOAD_PATH
-            ? `/${process.env.UPLOAD_PATH}/${req.file.filename}`
-            : `/${req.file?.filename}`
-        return res.status(constants.HTTP_STATUS_CREATED).send({
-            fileName,
-            originalName: req.file?.originalname,
-        })
-    } catch (error) {
-        return next(error)
+        const image = sharp(buffer, { limitInputPixels: 16000000 })
+        const { format } = await image.metadata()
+        if (mimetype !== `image/${format}`) return next(invalid)
+        await image
+            .resize(1600, 1600, { fit: 'inside', withoutEnlargement: true })
+            .webp()
+            .toFile(join(__dirname, '../../src/public', fileName))
+        return res.status(201).json({ fileName, originalName: originalname })
+    } catch {
+        return next(invalid)
     }
 }
-
-export default {}

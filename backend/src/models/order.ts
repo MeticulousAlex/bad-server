@@ -13,6 +13,7 @@ export enum StatusType {
 }
 
 export interface IOrder extends Document {
+    createdAt: Date
     id: Types.ObjectId
     orderNumber: number
     status: string
@@ -72,30 +73,29 @@ const orderSchema: Schema = new Schema(
     { versionKey: false, timestamps: true }
 )
 
-orderSchema.pre('save', async function incrementOrderNumber(next) {
+orderSchema.pre('save', async function incrementOrderNumber() {
     const order = this
 
     if (order.isNew) {
         const counter = await Counter.findOneAndUpdate(
             {},
             { $inc: { sequenceValue: 1 } },
-            { new: true, upsert: true }
+            { returnDocument: 'after', upsert: true }
         )
 
         order.orderNumber = counter.sequenceValue
     }
-
-    next()
 })
 
 orderSchema.post('save', async function updateUserStats(doc) {
     await User.findById(doc.customer).then(function updateUser(user) {
-        user?.orders.push(doc.id)
-        user?.calculateOrderStats()
+        user?.orders.push(new Types.ObjectId(doc.id))
+        return user?.calculateOrderStats()
     })
 })
 
 orderSchema.post('findOneAndDelete', async function updateUserStats(order) {
+    if (!order) return
     await User.findByIdAndUpdate(order.customer, {
         $pull: { orders: order._id },
     }).then((user) => user?.calculateOrderStats())

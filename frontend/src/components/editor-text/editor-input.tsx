@@ -1,3 +1,4 @@
+import type { ClipboardEvent, DragEvent } from 'react'
 import {
     ContentEditableEvent,
     createButton,
@@ -5,11 +6,20 @@ import {
     EditorProvider,
     Toolbar,
 } from 'react-simple-wysiwyg'
+import { sanitizeComment, webLink } from './sanitize-comment'
 import './editor-input.scss'
 
 type EditorInputProps = {
     value: string
     onChange: (value: string) => void
+}
+
+function insertContent(event: ClipboardEvent | DragEvent) {
+    event.preventDefault()
+    const data = 'clipboardData' in event ? event.clipboardData : event.dataTransfer
+    const html = data.getData('text/html')
+    if (html) document.execCommand('insertHTML', false, sanitizeComment(html))
+    else document.execCommand('insertText', false, data.getData('text/plain'))
 }
 
 export default function EditorInput({ onChange, value }: EditorInputProps) {
@@ -24,12 +34,10 @@ export default function EditorInput({ onChange, value }: EditorInputProps) {
             if ($selection?.nodeName === 'A') {
                 document.execCommand('unlink')
             } else {
-                // eslint-disable-next-line no-alert
-                document.execCommand(
-                    'createLink',
-                    false,
-                    prompt('URL', '') || undefined
-                )
+                const url = prompt('URL', '')?.trim()
+                if (url && webLink.test(url)) {
+                    document.execCommand('createLink', false, url)
+                }
             }
         }
     )
@@ -37,7 +45,12 @@ export default function EditorInput({ onChange, value }: EditorInputProps) {
     return (
         <div className='customEditor'>
             <EditorProvider>
-                <Editor value={value} onChange={handleChangeElement}>
+                <Editor
+                    value={sanitizeComment(value)}
+                    onChange={handleChangeElement}
+                    onPaste={insertContent}
+                    onDrop={insertContent}
+                >
                     <Toolbar>
                         <span className='rsw-link-title'>
                             Вставить ссылку <BtnLinkCustom />

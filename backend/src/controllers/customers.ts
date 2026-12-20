@@ -1,10 +1,10 @@
 import { NextFunction, Request, Response } from 'express'
-import { FilterQuery } from 'mongoose'
+import { QueryFilter } from 'mongoose'
+import escapeRegExp from '../utils/escapeRegExp'
 import NotFoundError from '../errors/not-found-error'
 import Order from '../models/order'
 import User, { IUser } from '../models/user'
 
-// TODO: Добавить guard admin
 // eslint-disable-next-line max-len
 // Get GET /customers?page=2&limit=5&sort=totalAmount&order=desc&registrationDateFrom=2023-01-01&registrationDateTo=2023-12-31&lastOrderDateFrom=2023-01-01&lastOrderDateTo=2023-12-31&totalAmountFrom=100&totalAmountTo=1000&orderCountFrom=1&orderCountTo=10
 export const getCustomers = async (
@@ -29,70 +29,41 @@ export const getCustomers = async (
             search,
         } = req.query
 
-        const filters: FilterQuery<Partial<IUser>> = {}
+        const filters: QueryFilter<Partial<IUser>> = {}
 
-        if (registrationDateFrom) {
-            filters.createdAt = {
-                ...filters.createdAt,
-                $gte: new Date(registrationDateFrom as string),
-            }
+        if (registrationDateFrom || registrationDateTo) {
+            const range: { $gte?: Date; $lte?: Date } = {}
+            if (registrationDateFrom)
+                range.$gte = new Date(String(registrationDateFrom))
+            if (registrationDateTo)
+                range.$lte = new Date(String(registrationDateTo))
+            range.$lte?.setUTCHours(23, 59, 59, 999)
+            filters.createdAt = range
         }
-
-        if (registrationDateTo) {
-            const endOfDay = new Date(registrationDateTo as string)
-            endOfDay.setHours(23, 59, 59, 999)
-            filters.createdAt = {
-                ...filters.createdAt,
-                $lte: endOfDay,
-            }
+        if (lastOrderDateFrom || lastOrderDateTo) {
+            const range: { $gte?: Date; $lte?: Date } = {}
+            if (lastOrderDateFrom)
+                range.$gte = new Date(String(lastOrderDateFrom))
+            if (lastOrderDateTo) range.$lte = new Date(String(lastOrderDateTo))
+            range.$lte?.setUTCHours(23, 59, 59, 999)
+            filters.lastOrderDate = range
         }
+        if (totalAmountFrom || totalAmountTo) {
+            const range: { $gte?: number; $lte?: number } = {}
+            if (totalAmountFrom) range.$gte = Number(totalAmountFrom)
+            if (totalAmountTo) range.$lte = Number(totalAmountTo)
 
-        if (lastOrderDateFrom) {
-            filters.lastOrderDate = {
-                ...filters.lastOrderDate,
-                $gte: new Date(lastOrderDateFrom as string),
-            }
+            filters.totalAmount = range
         }
+        if (orderCountFrom || orderCountTo) {
+            const range: { $gte?: number; $lte?: number } = {}
+            if (orderCountFrom) range.$gte = Number(orderCountFrom)
+            if (orderCountTo) range.$lte = Number(orderCountTo)
 
-        if (lastOrderDateTo) {
-            const endOfDay = new Date(lastOrderDateTo as string)
-            endOfDay.setHours(23, 59, 59, 999)
-            filters.lastOrderDate = {
-                ...filters.lastOrderDate,
-                $lte: endOfDay,
-            }
+            filters.orderCount = range
         }
-
-        if (totalAmountFrom) {
-            filters.totalAmount = {
-                ...filters.totalAmount,
-                $gte: Number(totalAmountFrom),
-            }
-        }
-
-        if (totalAmountTo) {
-            filters.totalAmount = {
-                ...filters.totalAmount,
-                $lte: Number(totalAmountTo),
-            }
-        }
-
-        if (orderCountFrom) {
-            filters.orderCount = {
-                ...filters.orderCount,
-                $gte: Number(orderCountFrom),
-            }
-        }
-
-        if (orderCountTo) {
-            filters.orderCount = {
-                ...filters.orderCount,
-                $lte: Number(orderCountTo),
-            }
-        }
-
         if (search) {
-            const searchRegex = new RegExp(search as string, 'i')
+            const searchRegex = new RegExp(escapeRegExp(String(search)), 'i')
             const orders = await Order.find(
                 {
                     $or: [{ deliveryAddress: searchRegex }],
@@ -108,7 +79,7 @@ export const getCustomers = async (
             ]
         }
 
-        const sort: { [key: string]: any } = {}
+        const sort: { [key: string]: 1 | -1 } = {}
 
         if (sortField && sortOrder) {
             sort[sortField as string] = sortOrder === 'desc' ? -1 : 1
@@ -153,7 +124,6 @@ export const getCustomers = async (
     }
 }
 
-// TODO: Добавить guard admin
 // Get /customers/:id
 export const getCustomerById = async (
     req: Request,
@@ -171,7 +141,6 @@ export const getCustomerById = async (
     }
 }
 
-// TODO: Добавить guard admin
 // Patch /customers/:id
 export const updateCustomer = async (
     req: Request,
@@ -181,10 +150,8 @@ export const updateCustomer = async (
     try {
         const updatedUser = await User.findByIdAndUpdate(
             req.params.id,
-            req.body,
-            {
-                new: true,
-            }
+            { $set: req.body },
+            { runValidators: true, returnDocument: 'after' }
         )
             .orFail(
                 () =>
@@ -199,7 +166,6 @@ export const updateCustomer = async (
     }
 }
 
-// TODO: Добавить guard admin
 // Delete /customers/:id
 export const deleteCustomer = async (
     req: Request,

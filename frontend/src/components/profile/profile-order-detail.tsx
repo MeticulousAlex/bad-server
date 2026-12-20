@@ -1,3 +1,4 @@
+import Comment from '../editor-text/comment'
 import Button from '@components/button'
 import DetailInfo from '@components/detail-info'
 import { OrderData } from '@slices/orders/type'
@@ -71,11 +72,7 @@ export default function ProfileOrderDetail() {
                 render: (dataInfo: OrderData) => (
                     <>
                         {dataInfo.comment ? (
-                            <div
-                                dangerouslySetInnerHTML={{
-                                    __html: dataInfo.comment,
-                                }}
-                            />
+                            <Comment value={dataInfo.comment} />
                         ) : (
                             'Комментариев нет'
                         )}
