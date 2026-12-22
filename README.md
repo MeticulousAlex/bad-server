@@ -35,3 +35,5 @@ docker compose exec backend node dist/seed.js
 - Лимиты запросов и кэш
 - `npm audit` — 0 уязвимостей
 - Сборка и тесты пройдены
+
+https://github.com/MeticulousAlex/bad-server
