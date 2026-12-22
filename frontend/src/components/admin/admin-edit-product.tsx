@@ -71,7 +71,7 @@ export default function AdminEditProduct() {
                 title: currentProduct.title,
             })
         }
-    }, [currentProduct])
+    }, [currentProduct, setValuesForm])
 
     const handleUpdateProduct = async () => {
         if (!selectedCategory) {
@@ -84,7 +84,7 @@ export default function AdminEditProduct() {
             price: values.price ? values.price : null,
         }
 
-        editId &&
+        if (editId)
             updateProduct({ data: dataProduct, id: editId })
                 .unwrap()
                 .then(() => navigateAdminList())
@@ -96,7 +96,7 @@ export default function AdminEditProduct() {
     }
 
     const handleDeleteProduct = () => {
-        editId &&
+        if (editId)
             deleteProduct(editId)
                 .unwrap()
                 .then(() => navigateAdminList())
@@ -150,7 +150,7 @@ export default function AdminEditProduct() {
                 extraClass={styles.admin__file}
                 inputRef={fileRef}
                 label='Заменить изображение'
-                accept='image/*,.png,.jpeg,.jpg,.svg'
+                accept='image/png,image/jpeg,image/gif,image/webp'
                 fileName={currentProduct?.image.originalName}
             />
             <div className={styles.admin__buttons}>

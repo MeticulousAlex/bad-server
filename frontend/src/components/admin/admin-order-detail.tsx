@@ -1,3 +1,4 @@
+import Comment from '../editor-text/comment'
 import OpenInNewIcon from '@assets/open_in_new.svg?react'
 import Button from '@components/button'
 import DetailInfo from '@components/detail-info'
@@ -101,11 +102,7 @@ export default function AdminOrderDetail() {
                 extraClass: styles.profile__gridRowFullWidth,
                 render: (dataInfo: OrderData) => (
                     <>
-                        <div
-                            dangerouslySetInnerHTML={{
-                                __html: dataInfo.comment,
-                            }}
-                        />
+                        <Comment value={dataInfo.comment} />
                     </>
                 ),
             },
@@ -124,7 +121,7 @@ export default function AdminOrderDetail() {
                 extraClass: styles.admin__gridRowFullWidth,
             },
         ],
-        [orderData]
+        [orderData, navigate]
     )
 
     if (!orderData) {
