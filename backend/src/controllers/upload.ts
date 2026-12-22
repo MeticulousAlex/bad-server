@@ -6,7 +6,7 @@ import BadRequestError from '../errors/bad-request-error'
 
 export const uploadFile: RequestHandler = async (req, res, next) => {
     const invalid = new BadRequestError('Некорректное изображение')
-    if (!req.file) return next(invalid)
+    if (!req.file || req.file.size <= 2 * 1024) return next(invalid)
     const { buffer, originalname, mimetype } = req.file
     const fileName = `/images/${randomUUID()}.webp`
     try {

@@ -104,6 +104,10 @@ const pagination = {
 const date = Joi.string().max(32).isoDate().empty('')
 const filters = {
     ...pagination,
+    limit: Joi.number()
+        .integer()
+        .min(1)
+        .custom((value: number) => Math.min(value, 10)),
     search: text(80).empty(''),
     sortOrder: Joi.string().valid('asc', 'desc'),
     totalAmountFrom: amount.empty(''),

@@ -20,15 +20,22 @@ app.use((_req, res, next) => {
     next()
 })
 app.use(cors({ origin: process.env.ORIGIN_ALLOW || false, credentials: true }))
-const throttle = (limit: number) =>
+const throttle = (limit: number, windowMs = 60000) =>
     rateLimit({
-        windowMs: 60000,
+        windowMs,
         limit,
         standardHeaders: true,
         legacyHeaders: false,
         message: { message: 'Слишком много запросов' },
     })
 app.use(throttle(300))
+app.use(
+    ['/order', '/customers'],
+    throttle(
+        Number(process.env.RATE_LIMIT_POINTS) || 30,
+        (Number(process.env.RATE_LIMIT_DURATION) || 5) * 1000
+    )
+)
 app.use(['/auth/login', '/auth/register', '/upload'], throttle(20))
 app.use(
     '/images',
