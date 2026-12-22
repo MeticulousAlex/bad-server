@@ -56,11 +56,11 @@ class Api {
     protected async request<T>(endpoint: string, options: RequestInit) {
         const headers = new Headers(options.headers)
         if (options.method !== 'GET') {
-            const { token } = await this.request<{ token: string }>(
-                '/auth/csrf',
+            const { csrfToken } = await this.request<{ csrfToken: string }>(
+                '/auth/csrf-token',
                 { method: 'GET' }
             )
-            headers.set('X-CSRF-Token', token)
+            headers.set('X-CSRF-Token', csrfToken)
         }
         const res = await fetch(`${this.baseUrl}${endpoint}`, {
             ...this.options,

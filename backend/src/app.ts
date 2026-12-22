@@ -40,17 +40,18 @@ app.use(
     })
 )
 app.use(cookieParser(randomBytes(32).toString('hex')))
-app.get('/auth/csrf', (req, res) => {
-    const token = req.signedCookies.csrf || randomBytes(32).toString('hex')
-    res.cookie('csrf', token, { ...cookieOptions, signed: true }).json({
-        token,
-    })
+const csrfCookie = '_csrf'
+app.get(['/auth/csrf-token', '/auth/csrf'], (req, res) => {
+    const csrfToken =
+        req.signedCookies[csrfCookie] || randomBytes(32).toString('hex')
+    res.cookie(csrfCookie, csrfToken, { ...cookieOptions, signed: true })
+    res.json({ csrfToken, token: csrfToken })
 })
 app.use((req, res, next) => {
+    const csrfToken = req.signedCookies[csrfCookie]
     if (
         !['GET', 'HEAD', 'OPTIONS'].includes(req.method) &&
-        (!req.signedCookies.csrf ||
-            req.get('X-CSRF-Token') !== req.signedCookies.csrf)
+        (!csrfToken || req.get('X-CSRF-Token') !== csrfToken)
     ) {
         return res.status(403).json({ message: 'Неверный CSRF-токен' })
     }
